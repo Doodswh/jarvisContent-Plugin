@@ -1,7 +1,7 @@
 #include <winver.h>
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 1,0,1,0
-PRODUCTVERSION 1,0,1,0
+FILEVERSION 1,1,0,0
+PRODUCTVERSION 1,1,0,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_DLL
 BEGIN
@@ -11,10 +11,10 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Council of Ancients (COA)"
             VALUE "FileDescription", "Content Folder, a Jarvis plugin"
-            VALUE "FileVersion", "1.0.1"
+            VALUE "FileVersion", "1.1.0"
             VALUE "LegalCopyright", "Copyright (c) 2026 Council of Ancients (COA). MIT License."
             VALUE "ProductName", "Content Folder"
-            VALUE "ProductVersion", "1.0.1"
+            VALUE "ProductVersion", "1.1.0"
         END
     END
     BLOCK "VarFileInfo"

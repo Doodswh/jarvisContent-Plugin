@@ -92,6 +92,8 @@ int wmain(int argc, wchar_t** argv)
     const wchar_t* cooked = L"..\\..\\MarvelGame\\CookedPCConsole\\"; auto in = [&](const wchar_t* f) { return std::wstring(cooked) + f; };
     Check(Open(in(L"New.upk").c_str()) == "(none)" && Open(in(L"AssetPackageCache.bin").c_str()) == "game", "before: only the game's files");
 
+    // every start leaves its options, so that the test sees who was started how
+    if (FILE* f = _wfopen(L"starts.txt", L"a")) { fwprintf(f, L"%ls\n", GetCommandLineW()); fclose(f); }
     HMODULE dll = LoadLibraryW(argv[1]); Check(dll != nullptr, "the plugin loads"); if (!dll) return 1;
     auto init = reinterpret_cast<Jarvis::PluginInitFunc>(GetProcAddress(dll, "JarvisPlugin_Init")); auto stop = reinterpret_cast<Jarvis::PluginShutdownFunc>(GetProcAddress(dll, "JarvisPlugin_Shutdown"));
     Check(init && stop, "Jarvis finds both functions"); if (!init || !stop) return 1;

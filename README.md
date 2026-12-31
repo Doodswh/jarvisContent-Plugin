@@ -8,13 +8,19 @@ The game loads new heroes, icons, maps and texts from one folder of its own, `Da
 
 1. Put `ContentFolder.dll` in the game's `UnrealEngine3\Binaries\Win64\Plugins`. Make the folder `Plugins` if it isn't there.
 2. Copy the folder `content` from a build of MH Content Creator into the game's `Data`.
-3. Put the build's `Patch.sip` in the game's `Data\Game`, and start the game with `-patchpak`. The server needs the same `Patch.sip`.
+3. Put the build's `Patch.sip` in the game's `Data\Game`, and start the game the way you always do. The server needs the same `Patch.sip`.
 
 If the build has UI movies (a folder `GFx` in `content`), move that folder to the game's `Data`. Jarvis loads those itself.
 
 Only one build's `content` can be in there at a time, because each build has its own lists. To have several things together, make a collection in MH Content Creator and build that.
 
 MH Content Creator does all of this for you from version 0.53.0: "Put it in my game" on the Test page.
+
+## Starting the game
+
+Jarvis only loads `Patch.sip` when the game is started with `-patchpak`. You don't have to add that yourself. If a build is in the game and the option is missing, the plugin starts the game again with it, a few seconds after the first start. All other options stay the same, and it works from Steam, Bifrost or a shortcut.
+
+To play without the patch once, start the game with `-nopatchpak`.
 
 ## When something doesn't load
 

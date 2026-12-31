@@ -26,7 +26,7 @@
 namespace
 {
 
-constexpr const char* kVersion = "1.0.1";
+constexpr const char* kVersion = "1.1.0";
 constexpr const char* kGameVersion = "1.52.0.1700";
 
 // ---- Places in MarvelHeroesOmega.exe 1.52.0.1700 (64-bit), relative to its start ----
@@ -499,6 +499,57 @@ void LogMistakes(const std::wstring& game)
         Log("Look out: there is no Patch.sip in Data\\Game.");
 }
 
+// Jarvis only loads Patch.sip when the game is started with -patchpak, and it has decided that before plugins start. Nobody should have
+// to know: when a build is in the game and the option is missing, the game starts once more with it. That is seconds after the first
+// start, before there is a window, and it works from Steam and from every launcher. -nopatchpak turns it off.
+bool StartAgainWithPatch(const std::wstring& game, const std::wstring& binaries, const wchar_t* exe)
+{
+    auto exists = [](const std::wstring& path) { return GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES; };
+    std::wstring mark = binaries + L"\\Plugins\\ContentFolder.restart", options = Normal(GetCommandLineW());
+    if (options.find(L"-patchpak") != std::wstring::npos)
+    {
+        DeleteFileW(mark.c_str());
+        return false;
+    }
+    bool build = !s_files.empty() || !s_texts.empty() || exists(game + L"\\MH Content Creator\\in the game.json");
+    if (!build || !exists(game + L"\\Data\\Game\\Patch.sip") || options.find(L"-nopatchpak") != std::wstring::npos)
+        return false;
+
+    // If the last try never got here with the option, something starts the game anew without it: not again and again
+    WIN32_FILE_ATTRIBUTE_DATA last;
+    if (GetFileAttributesExW(mark.c_str(), GetFileExInfoStandard, &last))
+    {
+        FILETIME now;
+        GetSystemTimeAsFileTime(&now);
+        ULARGE_INTEGER a{ { last.ftLastWriteTime.dwLowDateTime, last.ftLastWriteTime.dwHighDateTime } }, b{ { now.dwLowDateTime, now.dwHighDateTime } };
+        if (b.QuadPart >= a.QuadPart && b.QuadPart - a.QuadPart < 3ull * 60 * 10000000)
+        {
+            Log("Look out: starting the game again with -patchpak didn't work. Add -patchpak to its start options yourself.");
+            return false;
+        }
+        DeleteFileW(mark.c_str());
+    }
+    HANDLE h = CreateFileW(mark.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE)
+        return false;
+    CloseHandle(h);
+
+    std::wstring line = std::wstring(GetCommandLineW()) + L" -patchpak";
+    STARTUPINFOW how{ sizeof(how) };
+    PROCESS_INFORMATION started{};
+    if (!CreateProcessW(exe, &line[0], nullptr, nullptr, FALSE, CREATE_SUSPENDED, nullptr, nullptr, &how, &started))
+    {
+        Log("Look out: the game can't be started again with -patchpak (error %lu). Add -patchpak to its start options yourself.", GetLastError());
+        DeleteFileW(mark.c_str());
+        return false;
+    }
+    Log("The game was started without -patchpak: starting it again with it");
+    AllowSetForegroundWindow(started.dwProcessId);
+    ResumeThread(started.hThread);
+    TerminateProcess(GetCurrentProcess(), 0);
+    return true;
+}
+
 std::wstring Up(std::wstring path, int levels)
 {
     while (levels-- > 0)
@@ -534,6 +585,8 @@ extern "C" __declspec(dllexport) Jarvis::PluginInitResult JarvisPlugin_Init(Jarv
 
     ReadFolder();
     Log("Content Folder %s: %d files and %d text files in %s", kVersion, static_cast<int>(s_files.size()), static_cast<int>(s_texts.size()), Utf8(s_folder).c_str());
+    if (StartAgainWithPatch(game, binaries, exe))
+        return Jarvis::ePIR_GenericFailure;
     LogMistakes(game);
 
     if (!s_files.empty() || !s_texts.empty())
